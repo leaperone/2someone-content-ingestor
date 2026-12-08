@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { resolveRuntimeOptions } from "../src/config.mjs";
+import { reportToControlPlane, syncWithControlPlane } from "../src/control-plane.mjs";
 import { computeNextRunMs, parseScheduleHours } from "../src/daemon.mjs";
 import {
   buildIdempotencyKey,
@@ -262,5 +263,37 @@ describe("daemon scheduler", () => {
     expect(computeNextRunMs(nightUtc, { hours: [9, 13, 17, 21], minute: 17, tzOffsetHours: 8 })).toBe(
       Date.UTC(2026, 11, 9, 1, 17, 0),
     );
+  });
+
+  it("syncs config and reports run results with Bearer token to control plane", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ success: true, config: { enabled: true }, pendingTrigger: { requestId: "req-1" } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ success: true }),
+      });
+
+    const synced = await syncWithControlPlane({
+      baseUrl: "https://2some.ren",
+      syncToken: "ing_secret",
+      rsshubHealthy: true,
+      fetchImpl: fetchMock,
+    });
+    expect(synced.pendingTrigger?.requestId).toBe("req-1");
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer ing_secret");
+
+    await reportToControlPlane({
+      baseUrl: "https://2some.ren",
+      syncToken: "ing_secret",
+      report: { runId: "r-1", mode: "dry_run", status: "ok", startedAt: "2026-12-08T00:00:00Z", finishedAt: "2026-12-08T00:00:10Z", channels: [] },
+      fetchImpl: fetchMock,
+    });
+    expect(fetchMock.mock.calls[1][0]).toBe("https://2some.ren/api/internal/content-ingestor/report");
   });
 });
