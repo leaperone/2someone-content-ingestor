@@ -1,0 +1,61 @@
+# 自托管 PVE / 内网一体化部署：RSSHub 仅暴露在内部 Docker 网络，不对外开放任何公网端口。
+# 使用方式：
+#   cp .env.example .env   # 填入 4 个频道 Bot Key 与 LEAPERONE_API_KEY
+#   docker compose up -d --build
+#
+# 手动触发一次演练（不发帖）：
+#   docker compose run --rm -e DRY_RUN=1 ingestor node src/cli.mjs --channel all
+
+services:
+  rsshub:
+    image: diygod/rsshub:latest
+    container_name: twosomeone-rsshub
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      CACHE_TYPE: redis
+      REDIS_URL: "redis://rsshub-redis:6379/"
+      CACHE_EXPIRE: "600"
+      REQUEST_TIMEOUT: "15000"
+      LOGGER_LEVEL: warn
+      PROXY_URI: "${RSSHUB_PROXY_URI:-}"
+    mem_limit: 1g
+    depends_on:
+      - rsshub-redis
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:1200/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  rsshub-redis:
+    image: redis:7-alpine
+    container_name: twosomeone-rsshub-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 128m
+
+  ingestor:
+    build: .
+    container_name: twosomeone-content-ingestor
+    restart: unless-stopped
+    depends_on:
+      rsshub:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TWOSOMEONE_BASE_URL: "${TWOSOMEONE_BASE_URL:-https://2some.ren}"
+      RSSHUB_BASE_URL: "http://rsshub:1200"
+      LEAPERONE_API_BASE_URL: "${LEAPERONE_API_BASE_URL:-https://api.leaper.one/v1}"
+      LEAPERONE_SUMMARY_MODEL: "${LEAPERONE_SUMMARY_MODEL:-deepseek-v4-flash}"
+      MAX_POSTS_PER_CHANNEL: "${MAX_POSTS_PER_CHANNEL:-1}"
+      SCHEDULE_HOURS: "${SCHEDULE_HOURS:-9,13,17,21}"
+      SCHEDULE_MINUTE: "${SCHEDULE_MINUTE:-17}"
+      SCHEDULE_TZ_OFFSET_HOURS: "${SCHEDULE_TZ_OFFSET_HOURS:-8}"
+      NODE_USE_ENV_PROXY: "1"
+      HTTP_PROXY: "${HTTP_PROXY:-}"
+      HTTPS_PROXY: "${HTTPS_PROXY:-}"
+      NO_PROXY: "${NO_PROXY:-rsshub,localhost,127.0.0.1,2some.ren,.2some.ren}"
+    mem_limit: 256m

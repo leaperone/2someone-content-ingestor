@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node src/cli.mjs",
+    "daemon": "node src/daemon.mjs",
     "dry-run": "DRY_RUN=1 node src/cli.mjs --channel all",
     "test": "vitest run"
   },

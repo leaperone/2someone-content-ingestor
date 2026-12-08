@@ -23,6 +23,20 @@
    - 严格控制总长度 ≤ 420 字（平台上限 500 字）并完整保留规范 URL，由 2SOMEone 服务端自动生成富媒体 `linkCards`。
 4. **服务端原子幂等发布（`src/publisher.mjs`）**：调用 `POST /api/v1/bubbles` 同时在请求头 `Idempotency-Key` 与 JSON body 传入 `idempotencyKey`，遇 429 自动指数退避重试。
 
+## PVE / 自托管 Docker 一体化部署（推荐，零公网暴露）
+
+`docker-compose.yml` 同时编排 `rsshub` + `rsshub-redis` + `ingestor` 定时调度器，RSSHub 仅在内部 Docker 网络 `http://rsshub:1200` 通信，不向宿主机或公网开放任何端口：
+
+```bash
+git clone https://github.com/leaperone/2someone-content-ingestor.git
+cd 2someone-content-ingestor
+cp .env.example .env   # 填入 BOT_KEY_*、LEAPERONE_API_KEY（以及可选 HTTPS_PROXY）
+docker compose up -d --build
+
+# 手动演练（不发帖，验证国内/海外源与 RSSHub 全链路）
+docker compose run --rm -e DRY_RUN=1 ingestor node src/cli.mjs --channel all
+```
+
 ## 本地演练（`DRY_RUN=1`）
 
 ```bash

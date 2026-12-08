@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { resolveRuntimeOptions } from "../src/config.mjs";
+import { computeNextRunMs, parseScheduleHours } from "../src/daemon.mjs";
 import {
   buildIdempotencyKey,
   canonicalizeUrl,
@@ -242,5 +243,24 @@ describe("TwoSomeoneClient", () => {
       { status: "rejected", idempotencyKey: "ingest:game:1", error: "内容触发审核" },
       { status: "published", id: "bbl_ok", idempotencyKey: "ingest:game:2" },
     ]);
+  });
+});
+
+describe("daemon scheduler", () => {
+  it("computes the next UTC+8 wall-clock slot within same day or next day", () => {
+    expect(parseScheduleHours("21, 9, 13, 17")).toEqual([9, 13, 17, 21]);
+    expect(() => parseScheduleHours("invalid")).toThrow();
+
+    // 2026-12-08 10:00 CST (02:00 UTC) -> next slot is 13:17 CST (05:17 UTC)
+    const morningUtc = Date.UTC(2026, 11, 8, 2, 0, 0);
+    expect(computeNextRunMs(morningUtc, { hours: [9, 13, 17, 21], minute: 17, tzOffsetHours: 8 })).toBe(
+      Date.UTC(2026, 11, 8, 5, 17, 0),
+    );
+
+    // 2026-12-08 22:00 CST (14:00 UTC) -> next slot is next day 09:17 CST (01:17 UTC)
+    const nightUtc = Date.UTC(2026, 11, 8, 14, 0, 0);
+    expect(computeNextRunMs(nightUtc, { hours: [9, 13, 17, 21], minute: 17, tzOffsetHours: 8 })).toBe(
+      Date.UTC(2026, 11, 9, 1, 17, 0),
+    );
   });
 });

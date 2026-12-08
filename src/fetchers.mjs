@@ -6,14 +6,8 @@ const USER_AGENT =
 
 const DEFAULT_TIMEOUT_MS = 12_000;
 
-function createRssParser(extraHeaders = {}) {
+function createRssParser() {
   return new Parser({
-    timeout: DEFAULT_TIMEOUT_MS,
-    headers: {
-      "user-agent": USER_AGENT,
-      accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
-      ...extraHeaders,
-    },
     customFields: {
       item: [
         ["content:encoded", "contentEncoded"],
@@ -21,6 +15,27 @@ function createRssParser(extraHeaders = {}) {
       ],
     },
   });
+}
+
+async function fetchText(url, extraHeaders = {}) {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), DEFAULT_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      signal: ac.signal,
+      headers: {
+        "user-agent": USER_AGENT,
+        accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+        ...extraHeaders,
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return await res.text();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function fetchJson(url, extraHeaders = {}) {
@@ -61,8 +76,9 @@ function matchesKeywords(item, includeKeywords) {
   return includeKeywords.some((kw) => hay.includes(kw.toLowerCase()));
 }
 
-async function fetchRssSource(source, url, parser) {
-  const parsed = await parser.parseURL(url);
+async function fetchRssSource(source, url, parser, extraHeaders = {}) {
+  const xml = await fetchText(url, extraHeaders);
+  const parsed = await parser.parseString(xml);
   const items = [];
   for (const entry of parsed.items ?? []) {
     const link = canonicalizeUrl(entry.link);
@@ -183,9 +199,7 @@ export async function fetchChannelSources(
   { rsshubBaseUrl = "", rsshubAccessToken = "", logger = console } = {},
 ) {
   const parser = createRssParser();
-  const rsshubParser = rsshubAccessToken
-    ? createRssParser({ "X-RSSHub-Token": rsshubAccessToken })
-    : parser;
+  const rsshubHeaders = rsshubAccessToken ? { "X-RSSHub-Token": rsshubAccessToken } : {};
   const activeSources = [];
 
   for (const source of channel.sources) {
@@ -206,7 +220,7 @@ export async function fetchChannelSources(
         case "rss":
           return fetchRssSource(source, source.url, parser);
         case "rsshub":
-          return fetchRssSource(source, source.resolvedUrl, rsshubParser);
+          return fetchRssSource(source, source.resolvedUrl, parser, rsshubHeaders);
         case "bilibili-ranking":
           return fetchBilibiliRanking(source);
         case "bilibili-pgc-rank":
