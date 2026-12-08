@@ -1,0 +1,61 @@
+name: Ingest Multi-Source Content
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "目标频道（all / game / acg / live / tech）"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - game
+          - acg
+          - live
+          - tech
+      dry_run:
+        description: "仅演练输出，不真实发布"
+        required: true
+        default: true
+        type: boolean
+      max_posts_per_channel:
+        description: "每个频道本次最多发布条数"
+        required: false
+        default: "2"
+        type: string
+  # 试运行抽检通过并绑定 Bot Key 后取消下方注释，开启低频定时发布：
+  # schedule:
+  #   - cron: "17 1,5,9,13 * * *"
+
+concurrency:
+  group: ingest-${{ github.event.inputs.channel || 'all' }}
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Run unit tests
+        run: npm test
+      - name: Run content ingestor
+        env:
+          TWOSOMEONE_BASE_URL: ${{ vars.TWOSOMEONE_BASE_URL || 'https://2some.ren' }}
+          RSSHUB_BASE_URL: ${{ vars.RSSHUB_BASE_URL }}
+          LEAPERONE_API_BASE_URL: ${{ vars.LEAPERONE_API_BASE_URL || 'https://api.leaper.one/v1' }}
+          LEAPERONE_SUMMARY_MODEL: ${{ vars.LEAPERONE_SUMMARY_MODEL || 'deepseek-v4-flash' }}
+          LEAPERONE_API_KEY: ${{ secrets.LEAPERONE_API_KEY }}
+          TWOSOMEONE_BOT_API_KEY: ${{ secrets.TWOSOMEONE_BOT_API_KEY }}
+          BOT_KEY_GAME: ${{ secrets.BOT_KEY_GAME }}
+          BOT_KEY_ACG: ${{ secrets.BOT_KEY_ACG }}
+          BOT_KEY_LIVE: ${{ secrets.BOT_KEY_LIVE }}
+          BOT_KEY_TECH: ${{ secrets.BOT_KEY_TECH }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'false' && '0' || '1' }}
+          MAX_POSTS_PER_CHANNEL: ${{ github.event.inputs.max_posts_per_channel || '2' }}
+        run: node src/cli.mjs --channel "${{ github.event.inputs.channel || 'all' }}"

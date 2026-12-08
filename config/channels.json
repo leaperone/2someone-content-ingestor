@@ -1,0 +1,208 @@
+{
+  "channels": [
+    {
+      "id": "game",
+      "name": "游戏速报",
+      "hashtag": "游戏速报",
+      "botKeyEnv": "BOT_KEY_GAME",
+      "maxPostsPerRun": 2,
+      "freshWindowHours": 48,
+      "sources": [
+        {
+          "id": "gcores",
+          "name": "机核",
+          "type": "rss",
+          "url": "https://www.gcores.com/rss",
+          "priority": 10
+        },
+        {
+          "id": "yystv",
+          "name": "游研社",
+          "type": "rss",
+          "url": "https://www.yystv.cn/rss/feed",
+          "priority": 10
+        },
+        {
+          "id": "chuapp",
+          "name": "触乐",
+          "type": "rss",
+          "url": "https://www.chuapp.com/feed",
+          "priority": 9
+        },
+        {
+          "id": "steam-news",
+          "name": "Steam官方",
+          "type": "rss",
+          "url": "https://store.steampowered.com/feeds/news/",
+          "priority": 8
+        },
+        {
+          "id": "bili-game-rank",
+          "name": "B站游戏热门",
+          "type": "bilibili-ranking",
+          "url": "https://api.bilibili.com/x/web-interface/ranking/v2?rid=4&type=all",
+          "limit": 12,
+          "priority": 7
+        },
+        {
+          "id": "xiaoheihe-discount",
+          "name": "小黑盒折扣",
+          "type": "rsshub",
+          "rsshubPath": "/xiaoheihe/discount/pc",
+          "priority": 6
+        }
+      ]
+    },
+    {
+      "id": "acg",
+      "name": "二次元新番",
+      "hashtag": "二次元新番",
+      "botKeyEnv": "BOT_KEY_ACG",
+      "maxPostsPerRun": 2,
+      "freshWindowHours": 48,
+      "sources": [
+        {
+          "id": "animecorner",
+          "name": "Anime Corner",
+          "type": "rss",
+          "url": "https://animecorner.me/feed/",
+          "language": "en",
+          "priority": 10
+        },
+        {
+          "id": "bili-anime-rank",
+          "name": "B站动画热门",
+          "type": "bilibili-ranking",
+          "url": "https://api.bilibili.com/x/web-interface/ranking/v2?rid=1&type=all",
+          "limit": 12,
+          "priority": 9
+        },
+        {
+          "id": "mal-news",
+          "name": "MyAnimeList",
+          "type": "rss",
+          "url": "https://myanimelist.net/rss/news.xml",
+          "language": "en",
+          "priority": 9
+        },
+        {
+          "id": "bili-bangumi-rank",
+          "name": "B站番剧排行",
+          "type": "bilibili-pgc-rank",
+          "url": "https://api.bilibili.com/pgc/web/rank/list?day=3&season_type=1",
+          "limit": 8,
+          "priority": 7
+        },
+        {
+          "id": "bangumi-calendar",
+          "name": "Bangumi每日放送",
+          "type": "rsshub",
+          "rsshubPath": "/bangumi/tv/calendar/today",
+          "priority": 6
+        }
+      ]
+    },
+    {
+      "id": "live",
+      "name": "直播与V圈",
+      "hashtag": "直播V圈",
+      "botKeyEnv": "BOT_KEY_LIVE",
+      "maxPostsPerRun": 2,
+      "freshWindowHours": 168,
+      "sources": [
+        {
+          "id": "hololive-news",
+          "name": "Hololive官方",
+          "type": "rss",
+          "url": "https://hololivepro.com/news/feed/",
+          "language": "ja",
+          "priority": 10
+        },
+        {
+          "id": "obs-releases",
+          "name": "OBS Studio",
+          "type": "rss",
+          "url": "https://github.com/obsproject/obs-studio/releases.atom",
+          "priority": 9
+        },
+        {
+          "id": "blivechat-releases",
+          "name": "blivechat",
+          "type": "rss",
+          "url": "https://github.com/xfgryujk/blivechat/releases.atom",
+          "priority": 8
+        },
+        {
+          "id": "streamlink-releases",
+          "name": "Streamlink",
+          "type": "rss",
+          "url": "https://github.com/streamlink/streamlink/releases.atom",
+          "priority": 7
+        },
+        {
+          "id": "bili-popular-live-vtuber",
+          "name": "B站热门直播向",
+          "type": "bilibili-ranking",
+          "url": "https://api.bilibili.com/x/web-interface/popular?ps=30&pn=1",
+          "limit": 20,
+          "includeKeywords": ["直播", "主播", "虚拟", "VTuber", "VUP", "歌回", "联动", "切片", "弹幕", "OBS", "舰长", "B站"],
+          "priority": 7
+        },
+        {
+          "id": "bili-live-virtual",
+          "name": "B站虚拟区直播",
+          "type": "rsshub",
+          "rsshubPath": "/bilibili/live/area/9/online",
+          "priority": 6
+        }
+      ]
+    },
+    {
+      "id": "tech",
+      "name": "精选科技",
+      "hashtag": "精选科技",
+      "botKeyEnv": "BOT_KEY_TECH",
+      "maxPostsPerRun": 2,
+      "freshWindowHours": 48,
+      "sources": [
+        {
+          "id": "sspai",
+          "name": "少数派",
+          "type": "rss",
+          "url": "https://sspai.com/feed",
+          "priority": 10
+        },
+        {
+          "id": "solidot",
+          "name": "Solidot",
+          "type": "rss",
+          "url": "https://www.solidot.org/index.rss",
+          "priority": 9
+        },
+        {
+          "id": "hn-top",
+          "name": "Hacker News",
+          "type": "rss",
+          "url": "https://hnrss.org/frontpage?points=150",
+          "language": "en",
+          "priority": 9
+        },
+        {
+          "id": "v2ex-hot",
+          "name": "V2EX热门",
+          "type": "v2ex-hot",
+          "url": "https://www.v2ex.com/api/topics/hot.json",
+          "limit": 10,
+          "priority": 8
+        },
+        {
+          "id": "ithome",
+          "name": "IT之家",
+          "type": "rss",
+          "url": "https://www.ithome.com/rss/",
+          "priority": 7
+        }
+      ]
+    }
+  ]
+}

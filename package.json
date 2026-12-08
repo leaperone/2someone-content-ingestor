@@ -1,0 +1,21 @@
+{
+  "name": "2someone-content-ingestor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "2SOMEone 多源垂类资讯采集与 AI 摘要上传引擎（游戏 / 二次元 / 直播V圈 / 精选科技）",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs",
+    "dry-run": "DRY_RUN=1 node src/cli.mjs --channel all",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "rss-parser": "^3.13.0"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}
