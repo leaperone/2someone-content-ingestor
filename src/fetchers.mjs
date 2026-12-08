@@ -194,6 +194,25 @@ async function fetchV2exHot(source) {
   return items;
 }
 
+const MAX_CONCURRENT_SOURCES = 2;
+
+async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  async function next() {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      try {
+        results[idx] = { status: "fulfilled", value: await worker(items[idx], idx) };
+      } catch (reason) {
+        results[idx] = { status: "rejected", reason };
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => next()));
+  return results;
+}
+
 export async function fetchChannelSources(
   channel,
   { rsshubBaseUrl = "", rsshubAccessToken = "", logger = console } = {},
@@ -214,24 +233,22 @@ export async function fetchChannelSources(
     }
   }
 
-  const settled = await Promise.allSettled(
-    activeSources.map(async (source) => {
-      switch (source.type) {
-        case "rss":
-          return fetchRssSource(source, source.url, parser);
-        case "rsshub":
-          return fetchRssSource(source, source.resolvedUrl, parser, rsshubHeaders);
-        case "bilibili-ranking":
-          return fetchBilibiliRanking(source);
-        case "bilibili-pgc-rank":
-          return fetchBilibiliPgcRank(source);
-        case "v2ex-hot":
-          return fetchV2exHot(source);
-        default:
-          throw new Error(`未知数据源类型: ${source.type}`);
-      }
-    }),
-  );
+  const settled = await mapWithConcurrency(activeSources, MAX_CONCURRENT_SOURCES, async (source) => {
+    switch (source.type) {
+      case "rss":
+        return fetchRssSource(source, source.url, parser);
+      case "rsshub":
+        return fetchRssSource(source, source.resolvedUrl, parser, rsshubHeaders);
+      case "bilibili-ranking":
+        return fetchBilibiliRanking(source);
+      case "bilibili-pgc-rank":
+        return fetchBilibiliPgcRank(source);
+      case "v2ex-hot":
+        return fetchV2exHot(source);
+      default:
+        throw new Error(`未知数据源类型: ${source.type}`);
+    }
+  });
 
   const items = [];
   let succeeded = 0;

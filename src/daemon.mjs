@@ -3,11 +3,11 @@ import { loadChannelsConfig, resolveRuntimeOptions } from "./config.mjs";
 import { checkRsshubHealth, reportToControlPlane, syncWithControlPlane } from "./control-plane.mjs";
 import { runChannelsBatch } from "./runner.mjs";
 
-const DEFAULT_HOURS = [9, 13, 17, 21];
+const DEFAULT_HOURS = [10, 19];
 const DEFAULT_MINUTE = 17;
 const DEFAULT_TZ_OFFSET_HOURS = 8; // Asia/Shanghai (UTC+8)
-const CONTROL_POLL_INTERVAL_MS = 20_000;
-const WORKER_VERSION = "0.2.0";
+const DEFAULT_POLL_INTERVAL_SEC = 300; // 5 minutes (low-frequency heartbeat & trigger check)
+const WORKER_VERSION = "0.2.1";
 
 export function parseScheduleHours(raw) {
   if (!raw || !String(raw).trim()) return DEFAULT_HOURS;
@@ -68,6 +68,11 @@ async function main() {
     : DEFAULT_TZ_OFFSET_HOURS;
   const defaultChannel = (process.env.TARGET_CHANNEL || "all").trim();
   const syncToken = (process.env.INGESTOR_SYNC_TOKEN || "").trim();
+  const pollIntervalSec = Math.max(
+    60,
+    Math.min(3600, Number.isInteger(Number(process.env.CONTROL_POLL_INTERVAL_SEC)) ? Number(process.env.CONTROL_POLL_INTERVAL_SEC) : DEFAULT_POLL_INTERVAL_SEC),
+  );
+  const pollIntervalMs = pollIntervalSec * 1000;
   const runOnStart = process.env.RUN_ON_START === "1" || process.env.RUN_ON_START === "true";
 
   let stopped = false;
@@ -216,7 +221,7 @@ async function main() {
   }
 
   console.log(
-    `✓ 2someone-content-ingestor v${WORKER_VERSION} 守护进程启动（控制面同步：${syncToken ? "已启用" : "未配置"}，默认定时 UTC+${tzOffsetHours} ${defaultHours.map((h) => `${String(h).padStart(2, "0")}:${String(defaultMinute).padStart(2, "0")}`).join(" / ")}）`,
+    `✓ 2someone-content-ingestor v${WORKER_VERSION} 守护进程启动（低频模式：心跳每 ${pollIntervalSec}s，控制面同步：${syncToken ? "已启用" : "未配置"}，默认定时 UTC+${tzOffsetHours} ${defaultHours.map((h) => `${String(h).padStart(2, "0")}:${String(defaultMinute).padStart(2, "0")}`).join(" / ")}）`,
   );
 
   // Initial control-plane sync right at boot
@@ -240,7 +245,7 @@ async function main() {
   console.log(`⏱ 下次定时采集：${initialLocalIso} (UTC+${tzOffsetHours})`);
 
   while (!stopped) {
-    await new Promise((resolve) => setTimeout(resolve, CONTROL_POLL_INTERVAL_MS));
+    await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
     if (stopped) break;
 
     await pollControlPlane();
