@@ -14,13 +14,30 @@ export async function loadChannelsConfig(configUrl = new URL("../config/channels
   return parsed.channels;
 }
 
+function parseBoundedInt(raw, { name, min, max }) {
+  if (raw === undefined || raw === null || String(raw).trim() === "") return null;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < min || n > max) {
+    throw new Error(`${name} 必须为 ${min}-${max} 之间的整数，当前值: ${raw}`);
+  }
+  return n;
+}
+
 export function resolveRuntimeOptions(env = process.env) {
   return {
     baseUrl: (env.TWOSOMEONE_BASE_URL || "https://2some.ren").replace(/\/+$/, ""),
     rsshubBaseUrl: (env.RSSHUB_BASE_URL || "").trim().replace(/\/+$/, ""),
     dryRun: env.DRY_RUN === "1" || env.DRY_RUN === "true",
-    maxPostsOverride: env.MAX_POSTS_PER_CHANNEL ? Number(env.MAX_POSTS_PER_CHANNEL) : null,
-    freshWindowOverride: env.FRESH_WINDOW_HOURS ? Number(env.FRESH_WINDOW_HOURS) : null,
+    maxPostsOverride: parseBoundedInt(env.MAX_POSTS_PER_CHANNEL, {
+      name: "MAX_POSTS_PER_CHANNEL",
+      min: 1,
+      max: 5,
+    }),
+    freshWindowOverride: parseBoundedInt(env.FRESH_WINDOW_HOURS, {
+      name: "FRESH_WINDOW_HOURS",
+      min: 1,
+      max: 720,
+    }),
     leaperoneApiKey: (env.LEAPERONE_API_KEY || "").trim(),
     leaperoneBaseUrl: (env.LEAPERONE_API_BASE_URL || "https://api.leaper.one/v1").trim().replace(/\/+$/, ""),
     summaryModel: (env.LEAPERONE_SUMMARY_MODEL || "deepseek-v4-flash").trim(),

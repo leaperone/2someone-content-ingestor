@@ -1,24 +1,33 @@
 import { describe, expect, it, vi } from "vitest";
+import { resolveRuntimeOptions } from "../src/config.mjs";
 import {
   buildIdempotencyKey,
   canonicalizeUrl,
   isPromoOrLowQuality,
   sanitizeBubbleText,
+  stripHtml,
   titleSimilarity,
 } from "../src/normalize.mjs";
-import { TwoSomeoneClient } from "../src/publisher.mjs";
+import { publishBatch, TwoSomeoneApiError, TwoSomeoneClient } from "../src/publisher.mjs";
 import { selectCandidates } from "../src/select.mjs";
 import { composeBubbleContent, formatItemForBubble, MAX_BUBBLE_LEN } from "../src/summarize.mjs";
 
 describe("normalize", () => {
-  it("strips tracking query params and normalizes bilibili video URLs", () => {
+  it("strips tracking query params while preserving meaningful article query params", () => {
     expect(
       canonicalizeUrl("https://www.gcores.com/articles/12345/?utm_source=rss&spm=1.2&id=9#top"),
     ).toBe("https://www.gcores.com/articles/12345?id=9");
 
+    // WordPress / forum article IDs (?p=123, ?s=foo) must NOT be stripped
+    expect(canonicalizeUrl("https://blog.example.com/?p=123&utm_medium=social")).toBe(
+      "https://blog.example.com/?p=123",
+    );
+
     expect(
       canonicalizeUrl("https://www.bilibili.com/video/BV1xx411c7mD/?vd_source=abc&spm_id_from=333.1007"),
     ).toBe("https://www.bilibili.com/video/BV1xx411c7mD");
+
+    expect(stripHtml("Tom &amp; Jerry &#8217;s &lt;b&gt;show&lt;/b&gt;")).toBe("Tom & Jerry ’s <b>show</b>");
   });
 
   it("produces deterministic ASCII idempotencyKey within 1-128 chars", () => {
@@ -209,5 +218,29 @@ describe("TwoSomeoneClient", () => {
       content: "测试快讯 https://example.com/1",
       idempotencyKey: "ingest:game:112233",
     });
+  });
+
+  it("validates bounded numeric overrides and isolates single-post 400 rejections in publishBatch", async () => {
+    expect(() => resolveRuntimeOptions({ MAX_POSTS_PER_CHANNEL: "abc" })).toThrow(/1-5/);
+    expect(() => resolveRuntimeOptions({ MAX_POSTS_PER_CHANNEL: "99" })).toThrow(/1-5/);
+    expect(resolveRuntimeOptions({ MAX_POSTS_PER_CHANNEL: "3" }).maxPostsOverride).toBe(3);
+
+    const publishBubble = vi
+      .fn()
+      .mockRejectedValueOnce(new TwoSomeoneApiError("内容触发审核", { status: 400 }))
+      .mockResolvedValueOnce({ id: "bbl_ok", deduplicated: false });
+
+    const res = await publishBatch(
+      [
+        { content: "item1", idempotencyKey: "ingest:game:1", usedAi: true },
+        { content: "item2", idempotencyKey: "ingest:game:2", usedAi: true },
+      ],
+      { client: { publishBubble }, postIntervalMs: 0, logger: { log: vi.fn(), warn: vi.fn() } },
+    );
+
+    expect(res).toEqual([
+      { status: "rejected", idempotencyKey: "ingest:game:1", error: "内容触发审核" },
+      { status: "published", id: "bbl_ok", idempotencyKey: "ingest:game:2" },
+    ]);
   });
 });

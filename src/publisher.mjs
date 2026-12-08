@@ -1,7 +1,17 @@
 const DEFAULT_POST_INTERVAL_MS = 4_000;
+const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_RETRY_429 = 2;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export class TwoSomeoneApiError extends Error {
+  constructor(message, { status, body } = {}) {
+    super(message);
+    this.name = "TwoSomeoneApiError";
+    this.status = status;
+    this.body = body;
+  }
+}
 
 export class TwoSomeoneClient {
   constructor({ baseUrl = "https://2some.ren", apiKey, fetchImpl = fetch, sleepImpl = sleep } = {}) {
@@ -14,6 +24,7 @@ export class TwoSomeoneClient {
   async request(path, { method = "GET", json, headers = {} } = {}, attempt = 0) {
     const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
       method,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       headers: {
         "x-api-key": this.apiKey,
         ...(json !== undefined ? { "Content-Type": "application/json" } : {}),
@@ -33,7 +44,10 @@ export class TwoSomeoneClient {
 
     const body = await res.json().catch(() => ({}));
     if (!res.ok || body?.success === false) {
-      throw new Error(`${method} ${path} 失败 (${res.status}): ${body?.error ?? body?.message ?? "unknown"}`);
+      throw new TwoSomeoneApiError(
+        `${method} ${path} 失败 (${res.status}): ${body?.error ?? body?.message ?? "unknown"}`,
+        { status: res.status, body },
+      );
     }
     return body;
   }
@@ -85,16 +99,25 @@ export async function publishBatch(posts, { client, dryRun = false, postInterval
       continue;
     }
 
-    const res = await client.publishBubble({
-      content: post.content,
-      idempotencyKey: post.idempotencyKey,
-    });
-    logger.log?.(
-      res.deduplicated
-        ? `  · 服务端幂等跳过（已存在 bubbleId=${res.id}）`
-        : `  ✓ 已发布 bubbleId=${res.id} (${post.usedAi ? "AI摘要" : "规则清洗"})`,
-    );
-    results.push({ status: res.deduplicated ? "deduplicated" : "published", id: res.id, idempotencyKey: post.idempotencyKey });
+    try {
+      const res = await client.publishBubble({
+        content: post.content,
+        idempotencyKey: post.idempotencyKey,
+      });
+      logger.log?.(
+        res.deduplicated
+          ? `  · 服务端幂等跳过（已存在 bubbleId=${res.id}）`
+          : `  ✓ 已发布 bubbleId=${res.id} (${post.usedAi ? "AI摘要" : "规则清洗"})`,
+      );
+      results.push({ status: res.deduplicated ? "deduplicated" : "published", id: res.id, idempotencyKey: post.idempotencyKey });
+    } catch (error) {
+      if (error instanceof TwoSomeoneApiError && (error.status === 400 || error.status === 422)) {
+        logger.warn?.(`  ⚠ 单条内容被服务端拒绝，跳过继续：${error.message}`);
+        results.push({ status: "rejected", idempotencyKey: post.idempotencyKey, error: error.message });
+      } else {
+        throw error;
+      }
+    }
 
     if (i < posts.length - 1 && postIntervalMs > 0) {
       await sleep(postIntervalMs);

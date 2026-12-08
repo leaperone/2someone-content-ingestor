@@ -5,8 +5,9 @@ const AI_TIMEOUT_MS = 25_000;
 
 function truncate(text, max) {
   if (max <= 0) return "";
-  if (text.length <= max) return text;
-  return max > 1 ? `${text.slice(0, max - 1)}…` : text.slice(0, max);
+  const chars = Array.from(text);
+  if (chars.length <= max) return text;
+  return max > 1 ? `${chars.slice(0, max - 1).join("")}…` : chars.slice(0, max).join("");
 }
 
 /**
@@ -34,12 +35,16 @@ export function composeBubbleContent({ sourceName, headline, body, hashtag, link
   const cleanHeadline = sanitizeBubbleText(headline);
   const cleanBody = sanitizeBubbleText(body);
 
-  // Reserve space for footer and separator newlines
+  // Reserve space for footer and separator newlines without ever slicing the canonical URL
   const footerBlock = footer ? `\n\n${footer}` : "";
-  const availableForText = Math.max(24, maxLen - footerBlock.length);
+  const availableForText = Math.max(0, maxLen - Array.from(footerBlock).length);
+
+  if (availableForText < 12) {
+    return footer || truncate(`${prefix}${cleanHeadline}`, maxLen);
+  }
 
   let header = truncate(`${prefix}${cleanHeadline}`, availableForText);
-  const remainingForBody = availableForText - header.length - 2; // "\n" + buffer
+  const remainingForBody = availableForText - Array.from(header).length - 2; // "\n" + buffer
 
   let finalText = header;
   if (cleanBody && remainingForBody >= 20) {
@@ -47,7 +52,7 @@ export function composeBubbleContent({ sourceName, headline, body, hashtag, link
     finalText = `${header}\n${trimmedBody}`;
   }
 
-  return `${finalText}${footerBlock}`.slice(0, maxLen);
+  return `${finalText}${footerBlock}`;
 }
 
 /**

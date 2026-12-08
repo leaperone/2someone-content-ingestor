@@ -1,22 +1,11 @@
 import { createHash } from "node:crypto";
 
-const TRACKING_PARAM_PREFIXES = ["utm_", "spm", "vd_source", "from", "share_", "fbclid", "gclid", "mc_", "ref"];
+const TRACKING_PARAM_PREFIXES = ["utm_", "spm", "vd_source", "share_", "fbclid", "gclid", "mc_"];
 const TRACKING_PARAM_EXACT = new Set([
-  "source",
-  "s",
-  "t",
   "buvid",
   "is_story_h5",
-  "p",
-  "share_source",
-  "share_medium",
-  "share_plat",
-  "share_session_id",
-  "share_tag",
-  "timestamp",
   "unique_k",
   "bbid",
-  "ts",
   "_location",
 ]);
 
@@ -38,7 +27,7 @@ export function canonicalizeUrl(rawUrl) {
     u.hostname = u.hostname.toLowerCase();
 
     // Normalize bilibili video links to https://www.bilibili.com/video/<bvid>
-    if (u.hostname === "b23.tv" || u.hostname.endsWith("bilibili.com")) {
+    if (u.hostname === "b23.tv" || u.hostname === "bilibili.com" || u.hostname.endsWith(".bilibili.com")) {
       const bvMatch = u.pathname.match(/\/video\/(BV[0-9A-Za-z]+)/i);
       if (bvMatch) {
         return `https://www.bilibili.com/video/${bvMatch[1]}`;
@@ -82,11 +71,15 @@ export function stripHtml(html) {
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
+    .replace(/&#(\d+);/g, (_, code) => {
+      const n = Number(code);
+      return Number.isInteger(n) && n >= 32 && n <= 0x10ffff ? String.fromCodePoint(n) : " ";
+    })
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
+    .replace(/&amp;/gi, "&")
     .replace(/\s+/g, " ")
     .trim();
 }

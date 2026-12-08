@@ -21,12 +21,20 @@ on:
         type: boolean
       max_posts_per_channel:
         description: "每个频道本次最多发布条数"
-        required: false
+        required: true
         default: "2"
-        type: string
+        type: choice
+        options:
+          - "1"
+          - "2"
+          - "3"
+          - "5"
   # 试运行抽检通过并绑定 Bot Key 后取消下方注释，开启低频定时发布：
   # schedule:
   #   - cron: "17 1,5,9,13 * * *"
+
+permissions:
+  contents: read
 
 concurrency:
   group: ingest-${{ github.event.inputs.channel || 'all' }}
@@ -35,6 +43,7 @@ concurrency:
 jobs:
   ingest:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,6 +55,7 @@ jobs:
         run: npm test
       - name: Run content ingestor
         env:
+          TARGET_CHANNEL: ${{ github.event.inputs.channel || 'all' }}
           TWOSOMEONE_BASE_URL: ${{ vars.TWOSOMEONE_BASE_URL || 'https://2some.ren' }}
           RSSHUB_BASE_URL: ${{ vars.RSSHUB_BASE_URL }}
           LEAPERONE_API_BASE_URL: ${{ vars.LEAPERONE_API_BASE_URL || 'https://api.leaper.one/v1' }}
@@ -56,6 +66,6 @@ jobs:
           BOT_KEY_ACG: ${{ secrets.BOT_KEY_ACG }}
           BOT_KEY_LIVE: ${{ secrets.BOT_KEY_LIVE }}
           BOT_KEY_TECH: ${{ secrets.BOT_KEY_TECH }}
-          DRY_RUN: ${{ github.event.inputs.dry_run == 'false' && '0' || '1' }}
+          DRY_RUN: ${{ github.event_name == 'schedule' && (vars.SCHEDULE_DRY_RUN || '0') || (github.event.inputs.dry_run == 'false' && '0' || '1') }}
           MAX_POSTS_PER_CHANNEL: ${{ github.event.inputs.max_posts_per_channel || '2' }}
-        run: node src/cli.mjs --channel "${{ github.event.inputs.channel || 'all' }}"
+        run: node src/cli.mjs --channel "$TARGET_CHANNEL"
