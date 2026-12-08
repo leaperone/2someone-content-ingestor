@@ -22,16 +22,16 @@ on:
       max_posts_per_channel:
         description: "每个频道本次最多发布条数"
         required: true
-        default: "2"
+        default: "1"
         type: choice
         options:
           - "1"
           - "2"
           - "3"
           - "5"
-  # 试运行抽检通过并绑定 Bot Key 后取消下方注释，开启低频定时发布：
-  # schedule:
-  #   - cron: "17 1,5,9,13 * * *"
+  schedule:
+    # 北京时间 09:17 / 13:17 / 17:17 / 21:17 每日四次低频发布（默认每频道每次 1 条）
+    - cron: "17 1,5,9,13 * * *"
 
 permissions:
   contents: read
@@ -67,5 +67,5 @@ jobs:
           BOT_KEY_LIVE: ${{ secrets.BOT_KEY_LIVE }}
           BOT_KEY_TECH: ${{ secrets.BOT_KEY_TECH }}
           DRY_RUN: ${{ github.event_name == 'schedule' && (vars.SCHEDULE_DRY_RUN || '0') || (github.event.inputs.dry_run == 'false' && '0' || '1') }}
-          MAX_POSTS_PER_CHANNEL: ${{ github.event.inputs.max_posts_per_channel || '2' }}
+          MAX_POSTS_PER_CHANNEL: ${{ github.event_name == 'schedule' && (vars.SCHEDULE_MAX_POSTS_PER_CHANNEL || '1') || (github.event.inputs.max_posts_per_channel || '1') }}
         run: node src/cli.mjs --channel "$TARGET_CHANNEL"
