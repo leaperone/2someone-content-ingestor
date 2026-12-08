@@ -49,7 +49,14 @@
           "name": "小黑盒折扣",
           "type": "rsshub",
           "rsshubPath": "/xiaoheihe/discount/pc",
-          "priority": 6
+          "priority": 7
+        },
+        {
+          "id": "xiaoheihe-news",
+          "name": "小黑盒资讯",
+          "type": "rsshub",
+          "rsshubPath": "/xiaoheihe/news",
+          "priority": 7
         }
       ]
     },
@@ -97,8 +104,8 @@
           "id": "bangumi-calendar",
           "name": "Bangumi每日放送",
           "type": "rsshub",
-          "rsshubPath": "/bangumi/tv/calendar/today",
-          "priority": 6
+          "rsshubPath": "/bangumi.tv/calendar/today",
+          "priority": 7
         }
       ]
     },
@@ -149,11 +156,12 @@
           "priority": 7
         },
         {
-          "id": "bili-live-virtual",
-          "name": "B站虚拟区直播",
+          "id": "bili-popular-rsshub",
+          "name": "B站热门V圈直播",
           "type": "rsshub",
-          "rsshubPath": "/bilibili/live/area/9/online",
-          "priority": 6
+          "rsshubPath": "/bilibili/popular/all",
+          "includeKeywords": ["直播", "主播", "虚拟", "VTuber", "VUP", "歌回", "联动", "切片", "弹幕", "OBS", "舰长", "二次元"],
+          "priority": 7
         }
       ]
     },

@@ -58,6 +58,7 @@ jobs:
           TARGET_CHANNEL: ${{ github.event.inputs.channel || 'all' }}
           TWOSOMEONE_BASE_URL: ${{ vars.TWOSOMEONE_BASE_URL || 'https://2some.ren' }}
           RSSHUB_BASE_URL: ${{ vars.RSSHUB_BASE_URL }}
+          RSSHUB_ACCESS_TOKEN: ${{ secrets.RSSHUB_ACCESS_TOKEN }}
           LEAPERONE_API_BASE_URL: ${{ vars.LEAPERONE_API_BASE_URL || 'https://api.leaper.one/v1' }}
           LEAPERONE_SUMMARY_MODEL: ${{ vars.LEAPERONE_SUMMARY_MODEL || 'deepseek-v4-flash' }}
           LEAPERONE_API_KEY: ${{ secrets.LEAPERONE_API_KEY }}

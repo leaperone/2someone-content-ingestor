@@ -6,12 +6,13 @@ const USER_AGENT =
 
 const DEFAULT_TIMEOUT_MS = 12_000;
 
-function createRssParser() {
+function createRssParser(extraHeaders = {}) {
   return new Parser({
     timeout: DEFAULT_TIMEOUT_MS,
     headers: {
       "user-agent": USER_AGENT,
       accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+      ...extraHeaders,
     },
     customFields: {
       item: [
@@ -68,7 +69,7 @@ async function fetchRssSource(source, url, parser) {
     const title = stripHtml(entry.title || "");
     if (!link || !title) continue;
     const rawBody = entry.contentSnippet || stripHtml(entry.contentEncoded || entry.content || entry.rawDescription || "");
-    items.push({
+    const item = {
       sourceId: source.id,
       sourceName: source.name,
       sourcePriority: source.priority ?? 5,
@@ -77,7 +78,10 @@ async function fetchRssSource(source, url, parser) {
       link,
       summary: rawBody.slice(0, 600),
       publishedAt: parseDate(entry.isoDate || entry.pubDate || entry.updated),
-    });
+    };
+    if (matchesKeywords(item, source.includeKeywords)) {
+      items.push(item);
+    }
   }
   return items;
 }
@@ -174,8 +178,14 @@ async function fetchV2exHot(source) {
   return items;
 }
 
-export async function fetchChannelSources(channel, { rsshubBaseUrl = "", logger = console } = {}) {
+export async function fetchChannelSources(
+  channel,
+  { rsshubBaseUrl = "", rsshubAccessToken = "", logger = console } = {},
+) {
   const parser = createRssParser();
+  const rsshubParser = rsshubAccessToken
+    ? createRssParser({ "X-RSSHub-Token": rsshubAccessToken })
+    : parser;
   const activeSources = [];
 
   for (const source of channel.sources) {
@@ -196,7 +206,7 @@ export async function fetchChannelSources(channel, { rsshubBaseUrl = "", logger 
         case "rss":
           return fetchRssSource(source, source.url, parser);
         case "rsshub":
-          return fetchRssSource(source, source.resolvedUrl, parser);
+          return fetchRssSource(source, source.resolvedUrl, rsshubParser);
         case "bilibili-ranking":
           return fetchBilibiliRanking(source);
         case "bilibili-pgc-rank":

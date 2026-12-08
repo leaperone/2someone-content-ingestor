@@ -44,6 +44,7 @@ async function runChannel(channel, runtime, env) {
 
   const fetched = await fetchChannelSources(channel, {
     rsshubBaseUrl: runtime.rsshubBaseUrl,
+    rsshubAccessToken: runtime.rsshubAccessToken,
     logger: console,
   });
 

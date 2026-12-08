@@ -27,6 +27,7 @@ export function resolveRuntimeOptions(env = process.env) {
   return {
     baseUrl: (env.TWOSOMEONE_BASE_URL || "https://2some.ren").replace(/\/+$/, ""),
     rsshubBaseUrl: (env.RSSHUB_BASE_URL || "").trim().replace(/\/+$/, ""),
+    rsshubAccessToken: (env.RSSHUB_ACCESS_TOKEN || "").trim(),
     dryRun: env.DRY_RUN === "1" || env.DRY_RUN === "true",
     maxPostsOverride: parseBoundedInt(env.MAX_POSTS_PER_CHANNEL, {
       name: "MAX_POSTS_PER_CHANNEL",
