@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       channel:
-        description: "目标频道（all / game / acg / live / tech）"
+        description: "目标频道（all / game / acg / live / tech / esports）"
         required: true
         default: "all"
         type: choice
@@ -14,6 +14,7 @@ on:
           - acg
           - live
           - tech
+          - esports
       dry_run:
         description: "仅演练输出，不真实发布"
         required: true
@@ -67,6 +68,7 @@ jobs:
           BOT_KEY_ACG: ${{ secrets.BOT_KEY_ACG }}
           BOT_KEY_LIVE: ${{ secrets.BOT_KEY_LIVE }}
           BOT_KEY_TECH: ${{ secrets.BOT_KEY_TECH }}
+          BOT_KEY_ESPORTS: ${{ secrets.BOT_KEY_ESPORTS }}
           DRY_RUN: ${{ github.event_name == 'schedule' && (vars.SCHEDULE_DRY_RUN || '0') || (github.event.inputs.dry_run == 'false' && '0' || '1') }}
           MAX_POSTS_PER_CHANNEL: ${{ github.event_name == 'schedule' && (vars.SCHEDULE_MAX_POSTS_PER_CHANNEL || '1') || (github.event.inputs.max_posts_per_channel || '1') }}
         run: node src/cli.mjs --channel "$TARGET_CHANNEL"

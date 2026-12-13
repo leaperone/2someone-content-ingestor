@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "2SOMEone 多源垂类资讯采集与 AI 摘要上传引擎（游戏 / 二次元 / 直播V圈 / 精选科技）",
+  "description": "2SOMEone 多源垂类资讯采集与 AI 摘要上传引擎（游戏 / 二次元 / 直播V圈 / 精选科技 / 电竞赛事）",
   "engines": {
     "node": ">=22.0.0"
   },

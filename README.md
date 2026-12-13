@@ -2,7 +2,7 @@
 
 2SOMEone 多源垂类资讯采集、清洗与 AI 摘要上传引擎。基于公开 `/api/v1/bubbles`（支持 `idempotencyKey` 服务端原子去重）与 Bot Runtime Key 运行，与第三方社区机器人完全同构。
 
-## 4 个内置垂类频道（`config/channels.json`）
+## 5 个内置垂类频道（`config/channels.json`）
 
 | 频道 ID | 名称 | 标签 | 默认多源类型 | 可选 RSSHub 路由 |
 |---|---|---|---|---|
@@ -10,6 +10,7 @@
 | `acg` | 二次元新番 | `#二次元新番` | B站动画热门 / B站番剧排行 / Anime Corner / MyAnimeList | `/bangumi.tv/calendar/today` |
 | `live` | 直播与V圈 | `#直播V圈` | Hololive 官方 / OBS Studio / blivechat / Streamlink / B站热门直播向 | `/bilibili/popular/all`（关键词过滤） |
 | `tech` | 精选科技 | `#精选科技` | 少数派 / Solidot / Hacker News / V2EX 热门 / IT之家 | — |
+| `esports` | 电竞赛事 | `#电竞赛事` | HLTV / VLR.gg / Hotspawn / Esports Insider / Esports.net / Esports News UK / CS2官方 / DOTA2官方 / B站热门电竞向 | `/bilibili/popular/all`（关键词过滤） |
 
 ## 流水线设计
 
@@ -49,7 +50,7 @@ DRY_RUN=1 node src/cli.mjs --channel all
 
 - `DRY_RUN=1`：只拉取、去重并打印最终文案，不真实发帖。
 - `TWOSOMEONE_BASE_URL`：默认 `https://2some.ren`。
-- `BOT_KEY_GAME` / `BOT_KEY_ACG` / `BOT_KEY_LIVE` / `BOT_KEY_TECH`：分频道 bot runtime key（缺省回退 `TWOSOMEONE_BOT_API_KEY`）。
+- `BOT_KEY_GAME` / `BOT_KEY_ACG` / `BOT_KEY_LIVE` / `BOT_KEY_TECH` / `BOT_KEY_ESPORTS`：分频道 bot runtime key（缺省回退 `TWOSOMEONE_BOT_API_KEY`）。
 - `LEAPERONE_API_KEY` / `LEAPERONE_API_BASE_URL` / `LEAPERONE_SUMMARY_MODEL`：轻量 AI 摘要配置（不设 `LEAPERONE_API_KEY` 时自动走规则清洗）。
 - `RSSHUB_BASE_URL`：自建 RSSHub 地址（例如 `https://de.leaper.one/rsshub`），配置后自动激活 `config/channels.json` 中的 `type: "rsshub"` 路由。
 - `RSSHUB_ACCESS_TOKEN`：可选，传给自建 RSSHub 反代的 `X-RSSHub-Token` 鉴权头，防止被公网扫描器滥用。

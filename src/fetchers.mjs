@@ -3,6 +3,7 @@ import { canonicalizeUrl, stripHtml } from "./normalize.mjs";
 
 const USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+const RSS_READER_USER_AGENT = "2someone-content-ingestor/0.2 (+https://2some.ren)";
 
 const DEFAULT_TIMEOUT_MS = 12_000;
 
@@ -17,24 +18,46 @@ function createRssParser() {
   });
 }
 
-async function fetchText(url, extraHeaders = {}) {
+async function fetchTextOnce(url, headers, fetchImpl = fetch) {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), DEFAULT_TIMEOUT_MS);
   try {
-    const res = await fetch(url, {
+    const res = await fetchImpl(url, {
       signal: ac.signal,
-      headers: {
-        "user-agent": USER_AGENT,
-        accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
-        ...extraHeaders,
-      },
+      headers,
     });
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+      const err = new Error(`HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
     }
     return await res.text();
   } finally {
     clearTimeout(timer);
+  }
+}
+
+export async function fetchText(url, extraHeaders = {}, { fetchImpl = fetch } = {}) {
+  const baseHeaders = {
+    "user-agent": USER_AGENT,
+    accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+    ...extraHeaders,
+  };
+  try {
+    return await fetchTextOnce(url, baseHeaders, fetchImpl);
+  } catch (error) {
+    const hasCustomUa = Object.keys(extraHeaders).some((k) => k.toLowerCase() === "user-agent");
+    if (error?.status === 403 && !hasCustomUa) {
+      return await fetchTextOnce(
+        url,
+        {
+          ...baseHeaders,
+          "user-agent": RSS_READER_USER_AGENT,
+        },
+        fetchImpl,
+      );
+    }
+    throw error;
   }
 }
 
