@@ -211,6 +211,149 @@
           "priority": 7
         }
       ]
+    },
+    {
+      "id": "esports",
+      "name": "电竞赛事",
+      "hashtag": "电竞赛事",
+      "botKeyEnv": "BOT_KEY_ESPORTS",
+      "botUsername": "esports_news_bot",
+      "enabled": true,
+      "maxPostsPerRun": 1,
+      "freshWindowHours": 48,
+      "sources": [
+        {
+          "id": "hltv-news",
+          "name": "HLTV",
+          "type": "rss",
+          "url": "https://www.hltv.org/rss/news",
+          "language": "en",
+          "priority": 10,
+          "enabled": true
+        },
+        {
+          "id": "vlr-news",
+          "name": "VLR.gg",
+          "type": "rss",
+          "url": "https://www.vlr.gg/rss",
+          "language": "en",
+          "priority": 10,
+          "enabled": true
+        },
+        {
+          "id": "hotspawn",
+          "name": "Hotspawn",
+          "type": "rss",
+          "url": "https://www.hotspawn.com/feed",
+          "language": "en",
+          "priority": 9,
+          "enabled": true
+        },
+        {
+          "id": "esports-insider",
+          "name": "Esports Insider",
+          "type": "rss",
+          "url": "https://esportsinsider.com/feed",
+          "language": "en",
+          "priority": 9,
+          "enabled": true
+        },
+        {
+          "id": "esports-net",
+          "name": "Esports.net",
+          "type": "rss",
+          "url": "https://www.esports.net/feed/",
+          "language": "en",
+          "priority": 8,
+          "enabled": true
+        },
+        {
+          "id": "esports-news-uk",
+          "name": "Esports News UK",
+          "type": "rss",
+          "url": "https://esports-news.co.uk/feed/",
+          "language": "en",
+          "priority": 8,
+          "enabled": true
+        },
+        {
+          "id": "steam-cs2-news",
+          "name": "CS2官方",
+          "type": "rss",
+          "url": "https://store.steampowered.com/feeds/news/app/730/",
+          "language": "en",
+          "priority": 8,
+          "enabled": true
+        },
+        {
+          "id": "steam-dota2-news",
+          "name": "DOTA2官方",
+          "type": "rss",
+          "url": "https://store.steampowered.com/feeds/news/app/570/",
+          "language": "en",
+          "priority": 8,
+          "enabled": true
+        },
+        {
+          "id": "bili-popular-esports",
+          "name": "B站热门电竞向",
+          "type": "bilibili-ranking",
+          "url": "https://api.bilibili.com/x/web-interface/popular?ps=30&pn=1",
+          "language": "zh",
+          "limit": 20,
+          "includeKeywords": [
+            "LPL",
+            "LCK",
+            "VCT",
+            "KPL",
+            "CS2",
+            "DOTA2",
+            "PGL",
+            "无畏契约",
+            "英雄联盟",
+            "王者荣耀",
+            "全球总决赛",
+            "季中冠军赛",
+            "S赛",
+            "电子竞技",
+            "电竞赛事",
+            "战队",
+            "赛事",
+            "总决赛"
+          ],
+          "priority": 7,
+          "enabled": true
+        },
+        {
+          "id": "bili-popular-esports-rsshub",
+          "name": "B站热门电竞(RSSHub)",
+          "type": "rsshub",
+          "rsshubPath": "/bilibili/popular/all",
+          "language": "zh",
+          "includeKeywords": [
+            "LPL",
+            "LCK",
+            "VCT",
+            "KPL",
+            "CS2",
+            "DOTA2",
+            "PGL",
+            "无畏契约",
+            "英雄联盟",
+            "王者荣耀",
+            "全球总决赛",
+            "季中冠军赛",
+            "S赛",
+            "电子竞技",
+            "电竞赛事",
+            "战队",
+            "赛事",
+            "总决赛"
+          ],
+          "priority": 7,
+          "enabled": true
+        }
+      ]
     }
   ]
 }

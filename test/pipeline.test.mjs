@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { resolveRuntimeOptions } from "../src/config.mjs";
+import { loadChannelsConfig, resolveRuntimeOptions } from "../src/config.mjs";
 import { reportToControlPlane, syncWithControlPlane } from "../src/control-plane.mjs";
 import { computeNextRunMs, parseScheduleHours } from "../src/daemon.mjs";
+import { fetchText } from "../src/fetchers.mjs";
 import {
   buildIdempotencyKey,
   canonicalizeUrl,
@@ -295,5 +296,55 @@ describe("daemon scheduler", () => {
       fetchImpl: fetchMock,
     });
     expect(fetchMock.mock.calls[1][0]).toBe("https://2some.ren/api/internal/content-ingestor/report");
+  });
+});
+
+describe("channels config & fetcher resilience", () => {
+  it("loads channels.json including the dedicated esports channel with valid sources", async () => {
+    const channels = await loadChannelsConfig();
+    expect(channels.map((c) => c.id)).toContain("esports");
+    expect(channels).toHaveLength(5);
+
+    const esports = channels.find((c) => c.id === "esports");
+    expect(esports).toMatchObject({
+      id: "esports",
+      name: "电竞赛事",
+      hashtag: "电竞赛事",
+      botKeyEnv: "BOT_KEY_ESPORTS",
+      botUsername: "esports_news_bot",
+      enabled: true,
+      maxPostsPerRun: 1,
+      freshWindowHours: 48,
+    });
+    expect(esports.sources.length).toBeGreaterThanOrEqual(8);
+
+    const rsshubPathRe = /^\/(?!\/)[\w\-./%~]+$/;
+    const seenIds = new Set();
+    for (const src of esports.sources) {
+      expect(seenIds.has(src.id)).toBe(false);
+      seenIds.add(src.id);
+      if (src.type === "rsshub") {
+        expect(rsshubPathRe.test(src.rsshubPath)).toBe(true);
+      } else {
+        expect(src.url).toMatch(/^https?:\/\//);
+      }
+    }
+  });
+
+  it("retries fetchText with honest RSS reader User-Agent on HTTP 403", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 403, text: async () => "Forbidden" })
+      .mockResolvedValueOnce({ ok: true, status: 200, text: async () => "<rss/>" });
+
+    const body = await fetchText("https://www.hltv.org/rss/news", {}, { fetchImpl: fetchMock });
+    expect(body).toBe("<rss/>");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][1].headers["user-agent"]).toContain("Mozilla/5.0");
+    expect(fetchMock.mock.calls[1][1].headers["user-agent"]).toContain("2someone-content-ingestor");
+
+    const notFoundMock = vi.fn().mockResolvedValueOnce({ ok: false, status: 404, text: async () => "Not Found" });
+    await expect(fetchText("https://example.com/404", {}, { fetchImpl: notFoundMock })).rejects.toThrow("HTTP 404");
+    expect(notFoundMock).toHaveBeenCalledTimes(1);
   });
 });

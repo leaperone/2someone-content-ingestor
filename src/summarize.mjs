@@ -64,7 +64,7 @@ async function callLeaperoneSummarizer(item, channel, { apiKey, baseUrl, model, 
   const timer = setTimeout(() => ac.abort(), AI_TIMEOUT_MS);
 
   const systemPrompt = [
-    "你是 2SOMEone 社区广场的垂类内容编辑，面向喜欢游戏、二次元新番、直播/V圈与科技产品的年轻用户。",
+    "你是 2SOMEone 社区广场的垂类内容编辑，面向喜欢游戏、电竞赛事、二次元新番、直播/V圈与科技产品的年轻用户。",
     "任务：把输入的新闻/热榜条目整理成一条干净、无广告水话的中文广场快讯。",
     "严格要求：",
     "1. 只返回 JSON，字段为 {\"skip\": boolean, \"headline\": string, \"summary\": string}。",

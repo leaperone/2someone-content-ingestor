@@ -1,6 +1,6 @@
 # 自托管 PVE / 内网一体化部署：RSSHub 仅暴露在内部 Docker 网络，不对外开放任何公网端口。
 # 使用方式：
-#   cp .env.example .env   # 填入 4 个频道 Bot Key 与 LEAPERONE_API_KEY
+#   cp .env.example .env   # 填入 5 个频道 Bot Key 与 LEAPERONE_API_KEY
 #   docker compose up -d --build
 #
 # 手动触发一次演练（不发帖）：
